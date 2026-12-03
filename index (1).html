@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TOWER SITE 001 | IoT Shelter Monitoring Dashboard</title>
+  <!-- Load Tailwind CSS and Google Fonts -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -15,6 +16,7 @@
     .mono {
       font-family: 'JetBrains Mono', monospace;
     }
+    /* Danger pulse animation for active alarms */
     @keyframes pulse-danger {
       0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
       50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
@@ -22,6 +24,7 @@
     .alarm-pulse {
       animation: pulse-danger 2s infinite;
     }
+    /* Custom scrollbar styling */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
@@ -521,16 +524,18 @@
       if (window.__TOWER_DASHBOARD_INITIALIZED__) return;
       window.__TOWER_DASHBOARD_INITIALIZED__ = true;
 
-      // Updated Cloudflare Worker endpoint
+      // Updated Cloudflare Worker API Endpoint
       const CLOUDFLARE_API_URL = window.CLOUDFLARE_API_URL || 'https://plain-frost-209c.subodhaamarathunga85.workers.dev';
       window.CLOUDFLARE_API_URL = CLOUDFLARE_API_URL;
       const POLL_INTERVAL_MS = 2000;
 
+      // Format Date object to YYYY-MM-DD HH:MM:SS
       function formatDateTime(dateObj) {
         const pad = n => String(n).padStart(2, '0');
         return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}`;
       }
 
+      // Application telemetry and UI state
       const state = {
         siteId: 'TOWER SITE 001',
         armed: true,
@@ -553,6 +558,7 @@
       let isFetching = false;
       let toastTimer = null;
 
+      // Display non-blocking toast notification
       function showToast(msg) {
         const box = document.getElementById('toast-box');
         document.getElementById('toast-message').textContent = msg;
@@ -561,6 +567,7 @@
         toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
       }
 
+      // Register or update an active diagnostic error
       function addDiagnosticError(code, title, detail, fixHint) {
         const existing = state.errors.find(e => e.code === code && !e.resolved);
         if (existing) {
@@ -580,6 +587,7 @@
         renderDiagnostics();
       }
 
+      // Mark a diagnostic error as resolved
       function resolveDiagnosticError(code) {
         state.errors.forEach(e => {
           if (e.code === code) e.resolved = true;
@@ -587,6 +595,7 @@
         renderDiagnostics();
       }
 
+      // Render System & Communication Errors panel
       function renderDiagnostics() {
         const activeErrors = state.errors.filter(e => !e.resolved);
         const pill = document.getElementById('header-error-pill');
@@ -637,17 +646,20 @@
         }
       }
 
+      // Resolve a single diagnostic fault by code
       function fixSingleError(code) {
         resolveDiagnosticError(code);
         showToast(`Resolved fault: ${code}`);
       }
 
+      // Clear resolved diagnostic records
       function clearDiagnosticsErrors() {
         state.errors = state.errors.filter(e => !e.resolved);
         renderDiagnostics();
         showToast('Cleared resolved diagnostics.');
       }
 
+      // Reset all sensors to normal state and clear errors
       async function fixAllErrors() {
         state.errors = [];
         renderDiagnostics();
@@ -663,6 +675,7 @@
         showToast('All faults cleared & shelter restored to NORMAL.');
       }
 
+      // Toggle Armed / Disarmed maintenance mode
       function toggleArmState() {
         state.armed = !state.armed;
         const btn = document.getElementById('arm-toggle-btn');
@@ -680,6 +693,7 @@
         updateDashboardUI();
       }
 
+      // Update visual state of an individual telemetry card
       function applyCardStyle(key, titleText, condition, descText, timeText) {
         const card = document.getElementById(`card-${key}`);
         const icon = document.getElementById(`icon-${key}`);
@@ -710,6 +724,7 @@
         }
       }
 
+      // Sync all UI elements with current state
       function updateDashboardUI() {
         document.getElementById('last-update-time').textContent = state.lastUpdate;
         document.getElementById('last-update-time-mobile').textContent = state.lastUpdate;
@@ -728,7 +743,7 @@
           gsmText.textContent = 'GSM SIGNAL: OFFLINE / API ERROR';
         }
 
-        // Card 1: AC
+        // Card 1: Main AC Supply
         const acCond = state.sensors.ac === 'ON' ? 'NORMAL' : state.sensors.ac === 'OFF' ? 'ABNORMAL' : 'UNKNOWN';
         document.getElementById('value-ac-v').textContent = `${state.sensors.ac_v} V`;
         applyCardStyle(
@@ -739,7 +754,7 @@
           state.lastUpdate
         );
 
-        // Card 2: DC
+        // Card 2: DC Backup Supply
         const dcCond = state.sensors.dc === 'ON' ? 'NORMAL' : state.sensors.dc === 'LOW' ? 'ABNORMAL' : 'UNKNOWN';
         document.getElementById('value-dc-v').textContent = `${state.sensors.dc_v} V`;
         applyCardStyle(
@@ -750,7 +765,7 @@
           state.lastUpdate
         );
 
-        // Card 3: Door
+        // Card 3: Shelter Door Status
         const doorCond = state.sensors.door === 'CLOSED' ? 'NORMAL' : (state.armed ? 'ABNORMAL' : 'NORMAL');
         const doorBadge = document.getElementById('badge-door-loop');
         doorBadge.textContent = state.sensors.door === 'CLOSED' ? 'NC LOOP INTACT' : 'DOOR LOOP OPEN';
@@ -765,7 +780,7 @@
           state.lastUpdate
         );
 
-        // Card 4: PIR
+        // Card 4: PIR Motion Detector
         const pirCond = state.sensors.intrusion === 'NORMAL' ? 'NORMAL' : (state.armed ? 'ABNORMAL' : 'NORMAL');
         const pirBadge = document.getElementById('badge-pir-state');
         pirBadge.textContent = state.sensors.intrusion === 'NORMAL' ? 'PIR: NO MOTION' : 'PIR: MOTION DETECTED';
@@ -780,7 +795,7 @@
           state.lastUpdate
         );
 
-        // Card 5: Fire
+        // Card 5: IR Flame / Fire Detector
         const fireCond = state.sensors.fire === 'NORMAL' ? 'NORMAL' : 'ABNORMAL';
         const fireBadge = document.getElementById('badge-fire-state');
         fireBadge.textContent = state.sensors.fire === 'NORMAL' ? 'IR FLAME: NONE' : 'IR FLAME: DETECTED';
@@ -795,7 +810,7 @@
           state.lastUpdate
         );
 
-        // Active Alarm Banner
+        // Active Alarm Banner check
         const alerts = [];
         if (state.sensors.ac === 'OFF') alerts.push('MAIN AC SUPPLY: OFF');
         if (state.sensors.dc === 'LOW') alerts.push('DC BUS: LOW');
@@ -815,6 +830,7 @@
         renderDiagnostics();
       }
 
+      // Render historical telemetry log rows
       function renderLogs() {
         const filter = document.getElementById('log-filter').value;
         const tbody = document.getElementById('event-log-tbody');
@@ -863,6 +879,7 @@
         }).join('');
       }
 
+      // Fetch live sensor state & history from Cloudflare Worker
       async function fetchLiveStatus(manual = false) {
         if (isFetching) return;
         isFetching = true;
@@ -920,6 +937,7 @@
         }
       }
 
+      // Send simulated or manual HTTP POST telemetry packet to Cloudflare Worker
       async function sendPostUpdate(partial) {
         const payload = {
           site_id: state.siteId,
@@ -964,18 +982,20 @@
         }
       }
 
+      // Update SIM800L SMS STATUS reply preview
       function simulateStatusSMS() {
-        const reply = `${state.siteId}
-AC: ${state.sensors.ac} (${state.sensors.ac_v}V)
-DC: ${state.sensors.dc} (${state.sensors.dc_v}V)
-DOOR: ${state.sensors.door}
-PIR: ${state.sensors.intrusion}
-FIRE: ${state.sensors.fire}`;
-        document.getElementById('sms-preview-box').textContent = `> Inbound SMS: STATUS
-
-${reply}`;
+        const reply = [
+          state.siteId,
+          `AC: ${state.sensors.ac} (${state.sensors.ac_v}V)`,
+          `DC: ${state.sensors.dc} (${state.sensors.dc_v}V)`,
+          `DOOR: ${state.sensors.door}`,
+          `PIR: ${state.sensors.intrusion}`,
+          `FIRE: ${state.sensors.fire}`
+        ].join('\n');
+        document.getElementById('sms-preview-box').textContent = `> Inbound SMS: STATUS\n\n${reply}`;
       }
 
+      // Dismiss active alarm banner
       function acknowledgeAllAlarms() {
         document.getElementById('active-alarm-banner').classList.add('hidden');
         showToast('Active alarm banner acknowledged.');
@@ -985,6 +1005,7 @@ ${reply}`;
         showToast('Event acknowledged.');
       }
 
+      // Export historical log table to CSV file
       function exportCSV() {
         const headers = ['Date_Time', 'Site_ID', 'AC', 'AC_V', 'DC', 'DC_V', 'Door', 'Intrusion', 'Fire'];
         const lines = [headers.join(',')];
@@ -1001,8 +1022,7 @@ ${reply}`;
             `"${r.fire_status || ''}"`
           ].join(','));
         });
-        const blob = new Blob([lines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1012,6 +1032,7 @@ ${reply}`;
         showToast('Downloaded TOWER_SITE_001_Telemetry.csv');
       }
 
+      // Expose handlers to global scope for inline HTML events
       window.toggleArmState = toggleArmState;
       window.fixSingleError = fixSingleError;
       window.clearDiagnosticsErrors = clearDiagnosticsErrors;
@@ -1024,6 +1045,7 @@ ${reply}`;
       window.acknowledgeAllAlarms = acknowledgeAllAlarms;
       window.exportCSV = exportCSV;
 
+      // Initialize dashboard and start 2-second auto-polling
       function initDashboard() {
         document.getElementById('active-endpoint-label').textContent = CLOUDFLARE_API_URL;
         document.getElementById('gprs-payload-box').textContent = JSON.stringify({
