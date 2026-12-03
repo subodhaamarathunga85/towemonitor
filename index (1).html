@@ -521,7 +521,8 @@
       if (window.__TOWER_DASHBOARD_INITIALIZED__) return;
       window.__TOWER_DASHBOARD_INITIALIZED__ = true;
 
-      const CLOUDFLARE_API_URL = window.CLOUDFLARE_API_URL || 'https://cold-cake-0b0ftower-api.sandeepavinusha72.workers.dev';
+      // Updated Cloudflare Worker endpoint
+      const CLOUDFLARE_API_URL = window.CLOUDFLARE_API_URL || 'https://plain-frost-209c.subodhaamarathunga85.workers.dev';
       window.CLOUDFLARE_API_URL = CLOUDFLARE_API_URL;
       const POLL_INTERVAL_MS = 2000;
 
@@ -964,8 +965,15 @@
       }
 
       function simulateStatusSMS() {
-        const reply = `${state.siteId}\nAC: ${state.sensors.ac} (${state.sensors.ac_v}V)\nDC: ${state.sensors.dc} (${state.sensors.dc_v}V)\nDOOR: ${state.sensors.door}\nPIR: ${state.sensors.intrusion}\nFIRE: ${state.sensors.fire}`;
-        document.getElementById('sms-preview-box').textContent = `> Inbound SMS: STATUS\n\n${reply}`;
+        const reply = `${state.siteId}
+AC: ${state.sensors.ac} (${state.sensors.ac_v}V)
+DC: ${state.sensors.dc} (${state.sensors.dc_v}V)
+DOOR: ${state.sensors.door}
+PIR: ${state.sensors.intrusion}
+FIRE: ${state.sensors.fire}`;
+        document.getElementById('sms-preview-box').textContent = `> Inbound SMS: STATUS
+
+${reply}`;
       }
 
       function acknowledgeAllAlarms() {
@@ -993,7 +1001,8 @@
             `"${r.fire_status || ''}"`
           ].join(','));
         });
-        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
